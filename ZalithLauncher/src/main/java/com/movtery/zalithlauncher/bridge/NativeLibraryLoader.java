@@ -19,13 +19,6 @@
 package com.movtery.zalithlauncher.bridge;
 
 public class NativeLibraryLoader {
-    public static void loadDiscordLib() {
-        System.loadLibrary("discord_partner_sdk");
-    }
-
-    public static void loadDoctorCraftDiscordLib() {
-        System.loadLibrary("doctorcraft_discord");
-    }
 
     public static void loadPojavLib() {
         System.loadLibrary("pojavexec");

@@ -211,8 +211,6 @@ class MainActivity : BaseAppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        com.movtery.zalithlauncher.discord.DiscordPresence.start(this)
-        com.movtery.zalithlauncher.discord.DiscordPresence.update("In the launcher", "Browsing")
         //处理外部导入
         val isImporting = handleImportIfNeeded(intent)
 

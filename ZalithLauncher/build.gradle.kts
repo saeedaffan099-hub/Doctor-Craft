@@ -409,6 +409,7 @@ buildKeys {
 }
 
 dependencies {
+    implementation(files("libs/discord_partner_sdk.aar"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
