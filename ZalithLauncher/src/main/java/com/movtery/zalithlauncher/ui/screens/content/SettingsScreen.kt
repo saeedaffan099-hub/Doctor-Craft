@@ -18,6 +18,17 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -85,9 +96,9 @@ fun SettingsScreen(
         currentKey = backStackViewModel.mainScreen.currentKey
     ) { isVisible ->
 
-        Row(modifier = Modifier.fillMaxSize()) {
-            TabMenu(
-                modifier = Modifier.fillMaxHeight(),
+        Column(modifier = Modifier.fillMaxSize()) {
+            TopTabs(
+                modifier = Modifier.fillMaxWidth(),
                 isVisible = isVisible,
                 settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
                 navigateTo = { settingKey ->
@@ -104,7 +115,7 @@ fun SettingsScreen(
                 openLicenseScreen = openLicenseScreen,
                 eventViewModel = eventViewModel,
                 submitError = submitError,
-                modifier = Modifier.fillMaxHeight()
+                modifier = Modifier.weight(1f).fillMaxWidth()
             )
         }
     }
@@ -120,77 +131,44 @@ private val settingItems = listOf(
     CategoryItem(NormalNavKey.Settings.ControlManager, { CategoryIcon(R.drawable.ic_videogame_asset_outlined, R.string.settings_tab_control_manage) }, R.string.settings_tab_control_manage),
 )
 
+/** Full-width tab strip with an underline on the current section. */
 @Composable
-private fun TabMenu(
+private fun TopTabs(
     modifier: Modifier = Modifier,
     isVisible: Boolean,
     settingsScreenKey: TitledNavKey?,
     navigateTo: (TitledNavKey) -> Unit
 ) {
     val ctx = rememberAnimatedContext(isVisible = isVisible)
-    val scrollState = rememberScrollState()
     val colors = MaterialTheme.colorScheme
 
-    Column(
-        modifier = modifier
-            .width(84.dp)
-            .fadeEdge(scrollState)
-            .padding(horizontal = 5.dp)
-            .animated(ctx, from = AnimatedDirection.Left)
-            .verticalScroll(scrollState),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(modifier = Modifier.height(14.dp))
-
-        settingItems.forEach { item ->
-            if (item.division) {
-                Spacer(modifier = Modifier.height(5.dp))
-                HorizontalDivider(
+    Column(modifier = modifier.animated(ctx, from = AnimatedDirection.Left)) {
+        Row(modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+            settingItems.forEach { item ->
+                val selected = settingsScreenKey == item.key
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth(0.65f)
-                        .padding(vertical = 10.dp)
-                        .alpha(0.35f),
-                    color = colors.outline
-                )
-            }
-
-            val selected = settingsScreenKey == item.key
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        color = if (selected) colors.primaryContainer
-                        else androidx.compose.ui.graphics.Color.Transparent,
-                        shape = RoundedCornerShape(17.dp)
-                    )
-                    .clickable { navigateTo(item.key) }
-                    .padding(vertical = 12.dp, horizontal = 3.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier.size(25.dp),
-                    contentAlignment = Alignment.Center
+                        .width(IntrinsicSize.Max)
+                        .clickable { navigateTo(item.key) },
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    item.icon()
+                    Text(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        text = stringResource(item.textRes),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (selected) colors.primary else colors.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .background(if (selected) colors.primary else Color.Transparent)
+                    )
                 }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = stringResource(item.textRes),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (selected) colors.onPrimaryContainer
-                    else colors.onSurfaceVariant,
-                    maxLines = 2,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
             }
-
-            Spacer(modifier = Modifier.height(5.dp))
         }
-
-        Spacer(modifier = Modifier.height(12.dp))
+        HorizontalDivider(color = colors.outline.copy(alpha = 0.3f))
     }
 }
 
