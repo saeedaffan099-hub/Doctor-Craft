@@ -723,17 +723,6 @@ private fun ControlLayoutInfo(
                 item {
                     ControlInfoItem(
                         modifier = Modifier.fillMaxWidth(),
-                        title = stringResource(R.string.control_manage_create_new_author),
-                        value = info.author.translate(locale).orUnspecified(),
-                        onEdit = {
-                            onEditText(data, info.author, EditTextType.AUTHOR)
-                        }
-                    )
-                }
-
-                item {
-                    ControlInfoItem(
-                        modifier = Modifier.fillMaxWidth(),
                         title = stringResource(R.string.control_manage_create_new_version_name),
                         value = info.versionName.orUnspecified(),
                         onEdit = {
