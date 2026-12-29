@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.game.elements
 
+import androidx.compose.foundation.Image
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.Crossfade
@@ -107,9 +108,7 @@ private fun GameBallContent(
     val fpsMaxValue = fpsMax()
     val fpsMinValue = fpsMin()
 
-    val showFps = remember(fps) {
-        fps != null
-    }
+    val showFps = false
 
     Row(
         modifier = Modifier.padding(all = 2.dp),
@@ -124,19 +123,11 @@ private fun GameBallContent(
                 modifier = Modifier.size(28.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Crossfade(opened) { state ->
-                    Icon(
-                        modifier = Modifier.size(24.dp),
-                        painter = painterResource(
-                            if (state) {
-                                R.drawable.ic_menu_open
-                            } else {
-                                R.drawable.ic_menu
-                            }
-                        ),
-                        contentDescription = null
-                    )
-                }
+                Image(
+                    modifier = Modifier.size(28.dp),
+                    painter = painterResource(R.drawable.img_launcher),
+                    contentDescription = null
+                )
             }
         }
 
