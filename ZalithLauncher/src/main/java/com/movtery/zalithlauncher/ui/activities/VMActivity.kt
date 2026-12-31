@@ -736,6 +736,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
 
     override fun onResume() {
         super.onResume()
+        com.movtery.zalithlauncher.ui.screens.content.Playtime.resume(this)
         nativeWindowFocused = 1
         nativeWindowHovered = 1
         vmViewModel.currentLayout?.session?.handler?.onResume()
@@ -745,6 +746,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
 
     override fun onPause() {
         super.onPause()
+        com.movtery.zalithlauncher.ui.screens.content.Playtime.pause(this)
         cancelPendingSurfaceLaunch()
         nativeWindowFocused = 0
         nativeWindowHovered = 0

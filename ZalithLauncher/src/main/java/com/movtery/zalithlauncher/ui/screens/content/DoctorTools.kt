@@ -1,0 +1,199 @@
+package com.movtery.zalithlauncher.ui.screens.content
+
+import android.app.ActivityManager
+import android.content.Context
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
+import com.movtery.zalithlauncher.game.version.installed.Version
+import com.movtery.zalithlauncher.setting.GameSettings
+import java.io.File
+import java.time.LocalDate
+
+/** Game time, shared between the game process and the launcher through a file. */
+object Playtime {
+    private var since = 0L
+    private var session = 0L
+
+    private fun file(context: Context) = File(context.filesDir, "playtime.txt")
+    private fun marker(context: Context) = File(context.filesDir, "good_session")
+
+    fun resume(context: Context) {
+        since = System.currentTimeMillis()
+    }
+
+    fun pause(context: Context) {
+        if (since == 0L) return
+        val seconds = (System.currentTimeMillis() - since) / 1000
+        since = 0L
+        session += seconds
+        runCatching {
+            file(context).appendText("${LocalDate.now()} $seconds\n")
+            // Three minutes in game counts as a working setup
+            if (session >= 180) marker(context).writeText("ok")
+        }
+    }
+
+    fun summary(context: Context): String {
+        val entries = runCatching { file(context).readLines() }.getOrDefault(emptyList())
+            .mapNotNull { line ->
+                val parts = line.split(" ")
+                val date = runCatching { LocalDate.parse(parts[0]) }.getOrNull()
+                val seconds = parts.getOrNull(1)?.toLongOrNull()
+                if (date != null && seconds != null) date to seconds else null
+            }
+        fun format(s: Long) = "${s / 3600}h ${s / 60 % 60}m"
+        val today = LocalDate.now()
+        return "Today ${format(entries.filter { it.first == today }.sumOf { it.second })}  •  " +
+                "7 days ${format(entries.filter { it.first > today.minusDays(7) }.sumOf { it.second })}  •  " +
+                "Total ${format(entries.sumOf { it.second })}"
+    }
+
+    /** True once after a good session. */
+    fun takeGoodSession(context: Context): Boolean = marker(context).delete()
+}
+
+private fun mods(version: Version) = File(version.getGameDir(), "mods")
+private fun backup(version: Version) = File(version.getVersionPath(), "doctor_backup")
+private fun modFiles(dir: File) = dir.listFiles()?.filter { it.isFile } ?: emptyList()
+
+private fun saveSetup(version: Version) {
+    val target = backup(version)
+    target.deleteRecursively()
+    target.mkdirs()
+    modFiles(mods(version)).forEach { it.copyTo(File(target, it.name), overwrite = true) }
+}
+
+private fun restoreSetup(version: Version): String {
+    val source = backup(version)
+    if (!source.isDirectory) return "No working setup saved yet. Play for 3 minutes, then open Home."
+    // Current mods are moved aside, never deleted
+    val aside = File(version.getVersionPath(), "doctor_removed/${System.currentTimeMillis()}")
+    aside.mkdirs()
+    mods(version).mkdirs()
+    modFiles(mods(version)).forEach {
+        it.copyTo(File(aside, it.name))
+        it.delete()
+    }
+    modFiles(source).forEach { it.copyTo(File(mods(version), it.name)) }
+    return "Working mods restored. Previous mods are in doctor_removed."
+}
+
+private fun diagnose(version: Version): String {
+    val log = version.getLatestLog()
+    if (!log.isFile) return "No game log yet."
+    // Read only the end of the log
+    val text = log.useLines { lines ->
+        val tail = ArrayDeque<String>()
+        lines.forEach {
+            tail.addLast(it)
+            if (tail.size > 1500) tail.removeFirst()
+        }
+        tail.joinToString("\n")
+    }
+    val rules = listOf(
+        "OutOfMemoryError" to "Out of memory. Raise RAM a little, or remove heavy mods and packs.",
+        "UnsupportedClassVersionError" to "Wrong Java version. Choose a newer Java for this version.",
+        "Incompatible mods found" to "Some mods do not match. Check their versions.",
+        "requires any version of" to "A required mod is missing. Install the dependency named in the log.",
+        "Duplicate mods found" to "The same mod is installed twice. Delete one.",
+        "Mixin apply failed" to "A mod conflicts with the game or another mod. Try Restore.",
+        "GLFW error" to "Graphics problem. Try another renderer.",
+    )
+    val found = rules.filter { text.contains(it.first) }.map { "• ${it.second}" }
+    return if (found.isEmpty()) "No known problem found in the last log." else found.joinToString("\n")
+}
+
+private fun autoProfile(context: Context): String {
+    val info = ActivityManager.MemoryInfo()
+    (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(info)
+    val gb = info.totalMem / 1_000_000_000.0
+    val ram = when {
+        gb <= 4.5 -> 1280
+        gb <= 6.5 -> 2304
+        else -> 3072
+    }
+    GameSettings.ramAllocation.save(ram)
+    return "Game memory set to $ram MB. Per-version memory settings still take priority."
+}
+
+private fun setupCode(version: Version) =
+    "DC1|${version.getVersionName()}|" + modFiles(mods(version)).map { it.name }.sorted().joinToString(";")
+
+private fun compare(version: Version, code: String): String {
+    val parts = code.trim().split("|")
+    if (parts.size != 3 || parts[0] != "DC1") return "That is not a Doctor Craft code."
+    val theirs = parts[2].split(";").filter { it.isNotBlank() }.toSet()
+    val mine = modFiles(mods(version)).map { it.name }.toSet()
+    return "Friend's version: ${parts[1]}\n" +
+            "You are missing: ${(theirs - mine).joinToString().ifEmpty { "nothing" }}\n" +
+            "Only you have: ${(mine - theirs).joinToString().ifEmpty { "nothing" }}"
+}
+
+/** Playtime line and the Doctor Tools panel for the Home screen. */
+@Composable
+fun DoctorPanel(version: Version?) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    var open by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    val playtime = remember(open) { Playtime.summary(context) }
+
+    LaunchedEffect(version) {
+        if (version != null && Playtime.takeGoodSession(context)) {
+            runCatching { saveSetup(version) }
+        }
+    }
+
+    Column {
+        Text(playtime)
+        Button(onClick = { open = true }) { Text("Doctor Tools") }
+    }
+
+    if (!open) return
+    fun act(block: () -> String) {
+        result = runCatching(block).getOrElse { "Failed: ${it.message}" }
+    }
+    AlertDialog(
+        onDismissRequest = { open = false },
+        confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } },
+        title = { Text("Doctor Tools") },
+        text = {
+            Column(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
+                Text(result)
+                TextButton(onClick = { act { autoProfile(context) } }) { Text("Auto performance profile") }
+                if (version == null) return@Column
+                TextButton(onClick = { act { diagnose(version) } }) { Text("Crash doctor") }
+                TextButton(onClick = { act { restoreSetup(version) } }) { Text("Restore last working mods") }
+                TextButton(onClick = {
+                    act {
+                        clipboard.setText(AnnotatedString(setupCode(version)))
+                        "Friend code copied."
+                    }
+                }) { Text("Copy my friend code") }
+                OutlinedTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    value = code,
+                    onValueChange = { code = it },
+                    label = { Text("Friend's code") },
+                    singleLine = true
+                )
+                TextButton(onClick = { act { compare(version, code) } }) { Text("Compare mods") }
+            }
+        }
+    )
+}

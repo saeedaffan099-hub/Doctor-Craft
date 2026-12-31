@@ -188,6 +188,7 @@ fun LauncherScreen(
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onSurfaceVariant
                 )
+                DoctorPanel(version)
             }
 
             // Account chip
