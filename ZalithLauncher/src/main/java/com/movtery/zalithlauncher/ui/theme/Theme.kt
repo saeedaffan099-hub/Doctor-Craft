@@ -18,6 +18,9 @@
 
 package com.movtery.zalithlauncher.ui.theme
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.material3.Shapes
 import android.os.Build
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.material3.ColorScheme
@@ -711,6 +714,13 @@ fun ZalithLauncherTheme(
             colorScheme = currentDisplayScheme,
             motionScheme = MotionScheme.expressive(),
             typography = AppTypography,
+            shapes = Shapes(
+                extraSmall = CutCornerShape(4.dp),
+                small = CutCornerShape(8.dp),
+                medium = CutCornerShape(12.dp),
+                large = CutCornerShape(16.dp),
+                extraLarge = CutCornerShape(20.dp),
+            ),
             content = content
         )
     }

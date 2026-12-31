@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.settings.layouts
 
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -154,49 +155,49 @@ enum class CardPosition {
 @Composable
 fun rememberSettingsCardShape(
     position: CardPosition,
-    outerShape: Dp = 8.dp,
+    outerShape: Dp = 14.dp,
     innerShape: Dp = 0.dp
 ): Shape {
     return remember(position, outerShape, innerShape) {
         when (position) {
-            CardPosition.Top -> RoundedCornerShape(
+            CardPosition.Top -> CutCornerShape(
                 topStart = outerShape,
                 topEnd = outerShape,
                 bottomStart = innerShape,
                 bottomEnd = innerShape
             )
-            CardPosition.TopStart -> RoundedCornerShape(
+            CardPosition.TopStart -> CutCornerShape(
                 topStart = outerShape,
                 topEnd = innerShape,
                 bottomStart = innerShape,
                 bottomEnd = innerShape
             )
-            CardPosition.TopEnd -> RoundedCornerShape(
+            CardPosition.TopEnd -> CutCornerShape(
                 topStart = innerShape,
                 topEnd = outerShape,
                 bottomStart = innerShape,
                 bottomEnd = innerShape
             )
-            CardPosition.Middle -> RoundedCornerShape(innerShape)
-            CardPosition.Bottom -> RoundedCornerShape(
+            CardPosition.Middle -> CutCornerShape(innerShape)
+            CardPosition.Bottom -> CutCornerShape(
                 topStart = innerShape,
                 topEnd = innerShape,
                 bottomStart = outerShape,
                 bottomEnd = outerShape
             )
-            CardPosition.BottomStart -> RoundedCornerShape(
+            CardPosition.BottomStart -> CutCornerShape(
                 topStart = innerShape,
                 topEnd = innerShape,
                 bottomStart = outerShape,
                 bottomEnd = innerShape
             )
-            CardPosition.BottomEnd -> RoundedCornerShape(
+            CardPosition.BottomEnd -> CutCornerShape(
                 topStart = innerShape,
                 topEnd = innerShape,
                 bottomStart = innerShape,
                 bottomEnd = outerShape
             )
-            CardPosition.Single -> RoundedCornerShape(outerShape)
+            CardPosition.Single -> CutCornerShape(outerShape)
         }
     }
 }

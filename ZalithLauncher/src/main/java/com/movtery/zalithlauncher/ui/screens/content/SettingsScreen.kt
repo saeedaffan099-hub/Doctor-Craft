@@ -96,9 +96,9 @@ fun SettingsScreen(
         currentKey = backStackViewModel.mainScreen.currentKey
     ) { isVisible ->
 
-        Column(modifier = Modifier.fillMaxSize()) {
-            TopTabs(
-                modifier = Modifier.fillMaxWidth(),
+        Row(modifier = Modifier.fillMaxSize()) {
+            SideMenu(
+                modifier = Modifier.fillMaxHeight().width(168.dp),
                 isVisible = isVisible,
                 settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
                 navigateTo = { settingKey ->
@@ -115,7 +115,7 @@ fun SettingsScreen(
                 openLicenseScreen = openLicenseScreen,
                 eventViewModel = eventViewModel,
                 submitError = submitError,
-                modifier = Modifier.weight(1f).fillMaxWidth()
+                modifier = Modifier.weight(1f).fillMaxHeight()
             )
         }
     }
@@ -131,9 +131,9 @@ private val settingItems = listOf(
     CategoryItem(NormalNavKey.Settings.ControlManager, { CategoryIcon(R.drawable.ic_videogame_asset_outlined, R.string.settings_tab_control_manage) }, R.string.settings_tab_control_manage),
 )
 
-/** Full-width tab strip with an underline on the current section. */
+/** Side menu with one tile per settings section. */
 @Composable
-private fun TopTabs(
+private fun SideMenu(
     modifier: Modifier = Modifier,
     isVisible: Boolean,
     settingsScreenKey: TitledNavKey?,
@@ -141,34 +141,40 @@ private fun TopTabs(
 ) {
     val ctx = rememberAnimatedContext(isVisible = isVisible)
     val colors = MaterialTheme.colorScheme
+    val shape = CutCornerShape(topStart = 12.dp, bottomEnd = 12.dp)
 
-    Column(modifier = modifier.animated(ctx, from = AnimatedDirection.Left)) {
-        Row(modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
-            settingItems.forEach { item ->
-                val selected = settingsScreenKey == item.key
-                Column(
-                    modifier = Modifier
-                        .width(IntrinsicSize.Max)
-                        .clickable { navigateTo(item.key) },
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        text = stringResource(item.textRes),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = if (selected) colors.primary else colors.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .background(if (selected) colors.primary else Color.Transparent)
-                    )
+    Column(
+        modifier = modifier
+            .animated(ctx, from = AnimatedDirection.Left)
+            .verticalScroll(rememberScrollState())
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        settingItems.forEach { item ->
+            val selected = settingsScreenKey == item.key
+            val content = if (selected) colors.onPrimary else colors.onSurface
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .background(if (selected) colors.primary else colors.surfaceContainer)
+                    .border(1.dp, colors.primary.copy(alpha = 0.35f), shape)
+                    .clickable { navigateTo(item.key) }
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                CompositionLocalProvider(LocalContentColor provides content) {
+                    item.icon()
                 }
+                MarqueeText(
+                    modifier = Modifier.weight(1f),
+                    text = stringResource(item.textRes),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = content
+                )
             }
         }
-        HorizontalDivider(color = colors.outline.copy(alpha = 0.3f))
     }
 }
 
