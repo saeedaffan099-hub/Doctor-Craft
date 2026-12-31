@@ -18,6 +18,15 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.Text
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -135,9 +144,9 @@ fun DownloadScreen(
         currentKey = backScreenViewModel.mainScreen.currentKey,
         useClassEquality = true
     ) { isVisible: Boolean ->
-        Row(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
             TabMenu(
-                modifier = Modifier.fillMaxHeight(),
+                modifier = Modifier.fillMaxWidth(),
                 isVisible = isVisible,
                 backStack = key.backStack,
                 backScreenViewModel = backScreenViewModel,
@@ -149,7 +158,7 @@ fun DownloadScreen(
                 eventViewModel = eventViewModel,
                 modpackImportViewModel = modpackImportViewModel,
                 submitError = submitError,
-                modifier = Modifier.fillMaxHeight()
+                modifier = Modifier.weight(1f).fillMaxWidth()
             )
         }
     }
@@ -175,45 +184,38 @@ private fun TabMenu(
 
     val ctx = rememberAnimatedContext(isVisible = isVisible)
 
-    val scrollState = rememberScrollState()
-    Column(
+    val colors = MaterialTheme.colorScheme
+    val shape = CutCornerShape(topStart = 12.dp, bottomEnd = 12.dp)
+
+    Row(
         modifier = modifier
-            .fadeEdge(scrollState)
-            .width(IntrinsicSize.Min)
-            .padding(start = 8.dp)
             .animated(ctx, from = AnimatedDirection.Left)
-            .verticalScroll(scrollState),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Spacer(modifier = Modifier.height(12.dp))
         downloadsList.forEach { item ->
-            if (item.division) {
-                HorizontalDivider(
-                    modifier = Modifier
-                        .padding(vertical = 12.dp)
-                        .fillMaxWidth(0.4f)
-                        .alpha(0.4f),
-                    color = MaterialTheme.colorScheme.onSurface
+            val selected = backScreenViewModel.downloadScreen.currentKey == item.key
+            val content = if (selected) colors.onPrimary else colors.onSurface
+            Row(
+                modifier = Modifier
+                    .clip(shape)
+                    .background(if (selected) colors.primary else colors.surfaceContainerHigh)
+                    .clickable { backStack.navigateOnce(item.key) }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                CompositionLocalProvider(LocalContentColor provides content) {
+                    item.icon()
+                }
+                Text(
+                    text = stringResource(item.textRes),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = content,
+                    maxLines = 1
                 )
             }
-
-            NavigationRailItem(
-                selected = backScreenViewModel.downloadScreen.currentKey == item.key,
-                onClick = {
-                    backStack.navigateOnce(item.key)
-                },
-                icon = {
-                    item.icon()
-                },
-                label = {
-                    MarqueeText(
-                        text = stringResource(item.textRes),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }

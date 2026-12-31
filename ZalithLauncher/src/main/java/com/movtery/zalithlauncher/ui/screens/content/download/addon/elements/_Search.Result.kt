@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.download.addon.elements
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -470,6 +471,7 @@ fun ResultProjectLayout(
         shape = shape,
         color = color,
         contentColor = contentColor,
+        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
         onClick = onClick
     ) {
         Row(
@@ -484,7 +486,7 @@ fun ResultProjectLayout(
             ) {
                 AddonIcon(
                     modifier = Modifier.clip(shape = RoundedCornerShape(10.dp)),
-                    size = 72.dp,
+                    size = 84.dp,
                     iconUrl = iconUrl
                 )
                 if (isInstalled) {

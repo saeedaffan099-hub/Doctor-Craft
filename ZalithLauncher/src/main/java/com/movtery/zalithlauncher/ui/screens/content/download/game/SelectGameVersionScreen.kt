@@ -18,6 +18,9 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.download.game
 
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.Orientation
@@ -472,20 +475,16 @@ private fun VersionList(
     onVersionSelect: (MinecraftVersion) -> Unit,
     openLink: (url: String) -> Unit
 ) {
-    val scrollState = rememberLazyListState()
-    LazyColumn(
-        modifier = modifier.nonInteractiveScrollbar(
-            state = scrollState.scrollIndicatorState!!,
-            orientation = Orientation.Vertical,
-        ),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-        state = scrollState,
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 150.dp),
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(versions) { version ->
             VersionItemLayout(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth(),
                 version = version,
                 onClick = {
                     onVersionSelect(version)
@@ -524,67 +523,62 @@ private fun VersionItemLayout(
         color = color,
         contentColor = contentColor
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .clip(shape = shape)
                 .backgroundGlass(blur, color, influencedByBackground)
                 .padding(all = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             icon?.let { versionIcon ->
                 Image(
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(56.dp),
                     painter = versionIcon,
                     contentDescription = null
                 )
-                Spacer(modifier = Modifier.width(12.dp))
             }
 
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = version.version.id,
-                        style = MaterialTheme.typography.labelLarge
-                    )
+            Text(
+                text = version.version.id,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1
+            )
 
-                    LittleTextLabel(
-                        text = versionType
-                    )
-                }
+            LittleTextLabel(
+                text = versionType
+            )
 
-                summary?.let { text ->
-                    Text(
-                        modifier = Modifier.alpha(0.7f),
-                        text = text,
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-
+            summary?.let { text ->
                 Text(
                     modifier = Modifier.alpha(0.7f),
+                    text = text,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 2
+                )
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    modifier = Modifier.weight(1f).alpha(0.6f),
                     text = formatDate(
                         input = version.version.releaseTime,
                         pattern = stringResource(R.string.date_format)
                     ),
-                    style = MaterialTheme.typography.labelMedium
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 2
                 )
-            }
 
-            wikiUrl?.let { url ->
-                IconButton(
-                    modifier = Modifier.size(32.dp),
-                    onClick = { onAccessWiki(url) }
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_link),
-                        contentDescription = "Wiki"
-                    )
+                wikiUrl?.let { url ->
+                    IconButton(
+                        modifier = Modifier.size(28.dp),
+                        onClick = { onAccessWiki(url) }
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_link),
+                            contentDescription = "Wiki"
+                        )
+                    }
                 }
             }
         }
