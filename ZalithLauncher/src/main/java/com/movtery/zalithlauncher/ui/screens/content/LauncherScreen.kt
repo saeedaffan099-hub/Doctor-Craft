@@ -18,6 +18,11 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -140,126 +145,112 @@ fun LauncherScreen(
     onOpenLink: (String) -> Unit,
     startGuideOnce: (GuideKeys.Keys) -> Unit,
 ) {
-    LaunchedEffect(Unit) {
-        //发起新手引导
-        startGuideOnce(GuideKeys.Main)
-    }
-
     BaseScreen(
         screenKey = NormalNavKey.LauncherMain,
         currentKey = backStackViewModel.mainScreen.currentKey
     ) { isVisible ->
-        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        val dockedSide = LauncherSettings.launcherActionMenuSide.state
-        val dragState = rememberActionMenuDragState(
-            onCommit = { side -> LauncherSettings.launcherActionMenuSide.save(side) }
-        )
-        dragState.dockedSide = dockedSide
-        dragState.isRtl = isRtl
+        val ctx = rememberAnimatedContext(isVisible = isVisible)
+        val colors = MaterialTheme.colorScheme
+        val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
+        val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
+        val isRefreshing by VersionsManager.isRefreshing.collectAsStateWithLifecycle()
 
-        LaunchedEffect(isVisible) {
-            //屏幕切走时打断进行中的拖拽
-            if (!isVisible) dragState.onDragCancel()
-        }
-
-        BoxWithConstraints(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .onGloballyPositioned { coordinates ->
-                    dragState.parentOrigin = coordinates.positionInRoot()
-                }
+                .background(
+                    Brush.linearGradient(
+                        listOf(colors.primary.copy(alpha = 0.22f), Color.Transparent, colors.tertiary.copy(alpha = 0.14f))
+                    )
+                )
+                .animated(ctx)
+                .padding(16.dp)
         ) {
-            val parentWidthPx = constraints.maxWidth.toFloat()
-            dragState.parentWidthPx = parentWidthPx
-            dragState.outerPaddingPx = with(LocalDensity.current) { ActionMenuOuterPadding.toPx() }
-            dragState.menuSpanPx = parentWidthPx * (ActionMenuWeight / (ActionMenuWeight + ContentWeight))
+            // Player skin
+            PetModelContent(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
+                    .fillMaxWidth(0.36f)
+                    .padding(top = 56.dp),
+                dockedSide = ActionMenuSide.END
+            )
 
-            //拖拽期间以预览侧为准
-            val effectiveSide = dragState.previewSide ?: dockedSide
-
-            //卡片尺寸与停泊槽内容区保持一致
-            val cardWidth = maxWidth * (ActionMenuWeight / (ActionMenuWeight + ContentWeight)) - ActionMenuOuterPadding
-            val cardHeight = maxHeight - ActionMenuOuterPadding * 2
-
-            val toAccountManageScreen: () -> Unit = {
-                backStackViewModel.mainScreen.navigateTo(
-                    screenKey = NestedNavKey.AccountManager(FirstLoginMenu.NONE),
-                    useClassEquality = true
+            Column(modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(0.6f)) {
+                Text(
+                    text = "DOCTOR CRAFT",
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.Black,
+                    color = colors.primary
+                )
+                Text(
+                    text = account?.let { "Welcome back, ${it.username}" } ?: "Sign in to start playing",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurfaceVariant
                 )
             }
-            val toVersionManageScreen: () -> Unit = {
-                backStackViewModel.mainScreen.removeAndNavigateTo(
-                    remove = NestedNavKey.VersionSettings::class,
-                    screenKey = NormalNavKey.VersionsManager
-                )
-            }
-            val toVersionSettingsScreen: () -> Unit = {
-                VersionsManager.currentVersion.value?.let { version ->
-                    navigateToVersions(version)
-                }
-            }
 
-            // 内容区域
-            Row(modifier = Modifier.fillMaxSize()) {
-                // ActionMenu 对接到了 Start，留出空位
-                if (dockedSide == ActionMenuSide.START) {
-                    Spacer(modifier = Modifier.weight(ActionMenuWeight))
-                }
-
-                CompositionLocalProvider(
-                    LocalUriHandler provides object : UriHandler {
-                        override fun openUri(uri: String) {
-                            onOpenLink(uri)
-                        }
-                    }
-                ) {
-                    ContentMenu(
-                        modifier = Modifier
-                            .guideNode(
-                                key = GuideKeys.Main.Step.CardTip,
-                                holeShape = RectangleShape
-                            )
-                            .weight(ContentWeight)
-                            .offset { IntOffset(x = dragState.previewShift.value.roundToInt(), y = 0) },
-                        isVisible = isVisible,
-                        onLaunchGame = { version ->
-                            onLaunchGame(version)
-                        },
-                        onQuickPlayServer = onQuickPlayServer,
-                        onOpenVersionSettings = navigateToVersions
+            // Account chip
+            BackgroundCard(
+                modifier = Modifier.align(Alignment.TopEnd),
+                shape = MaterialTheme.shapes.medium,
+                onClick = {
+                    backStackViewModel.mainScreen.navigateTo(
+                        screenKey = NestedNavKey.AccountManager(FirstLoginMenu.NONE),
+                        useClassEquality = true
                     )
                 }
-
-                // ActionMenu 对接到了 End，留出空位
-                if (dockedSide == ActionMenuSide.END) {
-                    Spacer(modifier = Modifier.weight(ActionMenuWeight))
-                }
+            ) {
+                AccountAvatarRow(avatarSize = 32.dp, placeholderSize = 28.dp, textSpacer = 0.dp)
             }
 
-            CompositionLocalProvider(LocalActionMenuDrag provides dragState) {
-                Box(
-                    modifier = Modifier
-                        .offset {
-                            val translation = if (dragState.floating) {
-                                dragState.cardPosition
-                            } else {
-                                dragState.landingOf(effectiveSide) + dragState.settleOffset.value
-                            }
-                            val x = if (isRtl) parentWidthPx - cardWidth.toPx() - translation.x else translation.x
-                            IntOffset(x.roundToInt(), translation.y.roundToInt())
-                        }
-                        .size(cardWidth, cardHeight)
+            // Launch bar
+            Column(
+                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(0.6f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                BackgroundCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium
                 ) {
-                    ActionMenu(
-                        modifier = Modifier.fillMaxSize(),
-                        isVisible = isVisible,
-                        dockedSide = dockedSide,
-                        onLaunchGame = onLaunchGame,
-                        swapDirection = if (dockedSide == ActionMenuSide.END) AnimatedDirection.Right else AnimatedDirection.Left,
-                        pickUpScale = { dragState.scale },
-                        toAccountManageScreen = toAccountManageScreen,
-                        toVersionManageScreen = toVersionManageScreen,
-                        toVersionSettingsScreen = toVersionSettingsScreen
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        VersionsContent(
+                            modifier = Modifier.weight(1f),
+                            version = version,
+                            onLaunchGame = onLaunchGame,
+                            toVersionManageScreen = {
+                                backStackViewModel.mainScreen.removeAndNavigateTo(
+                                    remove = NestedNavKey.VersionSettings::class,
+                                    screenKey = NormalNavKey.VersionsManager
+                                )
+                            }
+                        )
+                        version?.let { current ->
+                            IconButton(onClick = { navigateToVersions(current) }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_settings_filled),
+                                    contentDescription = stringResource(R.string.versions_manage_settings)
+                                )
+                            }
+                        }
+                    }
+                }
+                Button(
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    enabled = version != null && !isRefreshing,
+                    shape = CutCornerShape(topStart = 20.dp, bottomEnd = 20.dp),
+                    onClick = { onLaunchGame(null) }
+                ) {
+                    Icon(
+                        modifier = Modifier.size(30.dp),
+                        painter = painterResource(R.drawable.ic_play_arrow_filled),
+                        contentDescription = null
+                    )
+                    Text(
+                        modifier = Modifier.padding(start = 10.dp),
+                        text = stringResource(R.string.main_launch_game).uppercase(),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Black
                     )
                 }
             }

@@ -18,6 +18,10 @@
 
 package com.movtery.zalithlauncher.ui.screens.main
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.background
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -174,19 +178,18 @@ fun MainScreen(
         color = backgroundColor,
         contentColor = onBackgroundColor()
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxSize()
         ) {
-            TopBar(
+            SideBar(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp),
+                    .fillMaxHeight()
+                    .width(64.dp),
                 mainScreenKey = mainScreenKey,
                 inLauncherScreen = inLauncherScreen,
                 taskRunning = taskRunning,
                 isTasksExpanded = isTaskMenuExpanded,
-                contentColor = onBackgroundColor(),
                 onScreenBack = {
                     screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
                 },
@@ -220,7 +223,7 @@ fun MainScreen(
 
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxHeight()
                     .weight(1f)
             ) {
                 NavStateHost(rootKey = screenBackStackModel.mainScreen) {
@@ -246,6 +249,80 @@ fun MainScreen(
                     changeTasksExpandedState()
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun <E: TitledNavKey> SideBar(
+    mainScreenKey: E?,
+    inLauncherScreen: Boolean,
+    taskRunning: Boolean,
+    isTasksExpanded: Boolean,
+    modifier: Modifier = Modifier,
+    onScreenBack: () -> Unit,
+    toMainScreen: () -> Unit,
+    toSettingsScreen: () -> Unit,
+    toDownloadScreen: () -> Unit,
+    toMultiplayerScreen: () -> Unit,
+    openFileManager: () -> Unit,
+    changeExpandedState: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+
+    @Composable
+    fun Item(icon: Int, label: String, selected: Boolean, onClick: () -> Unit) {
+        IconButton(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(MaterialTheme.shapes.medium)
+                .background(if (selected) colors.primary else Color.Transparent),
+            onClick = onClick
+        ) {
+            Icon(
+                modifier = Modifier.size(24.dp),
+                painter = painterResource(icon),
+                contentDescription = label,
+                tint = if (selected) colors.onPrimary else colors.onSurfaceVariant
+            )
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .background(colors.surfaceContainerLowest)
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = "DC",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Black,
+            color = colors.primary
+        )
+        if (!inLauncherScreen) {
+            Item(R.drawable.ic_arrow_back, stringResource(R.string.generic_back), false) {
+                backDispatcher?.onBackPressed() ?: onScreenBack()
+            }
+        }
+        Item(R.drawable.ic_home_filled, stringResource(R.string.generic_main_menu), inLauncherScreen) {
+            if (!inLauncherScreen) toMainScreen()
+        }
+        Item(R.drawable.ic_download_2_filled, stringResource(R.string.generic_download), mainScreenKey is NestedNavKey.Download) {
+            if (mainScreenKey !is NestedNavKey.Download) toDownloadScreen()
+        }
+        Item(R.drawable.ic_group_filled, stringResource(R.string.terracotta), mainScreenKey is NormalNavKey.Multiplayer) {
+            if (mainScreenKey !is NormalNavKey.Multiplayer) toMultiplayerScreen()
+        }
+        Item(R.drawable.ic_folder_filled, "Files", false, openFileManager)
+        if (taskRunning || isTasksExpanded) {
+            Item(R.drawable.ic_assignment_filled, stringResource(R.string.main_task_menu), isTasksExpanded, changeExpandedState)
+        }
+        Item(R.drawable.ic_settings_filled, stringResource(R.string.generic_setting), mainScreenKey is NestedNavKey.Settings) {
+            if (mainScreenKey !is NestedNavKey.Settings) toSettingsScreen()
         }
     }
 }
