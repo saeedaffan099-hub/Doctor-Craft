@@ -284,6 +284,15 @@ class VMViewModel : ViewModel() {
 
                 sender = LWJGLCharSender
 
+                // Discord: version or modpack name, game version and loader
+                val info = config.version.getVersionInfo()
+                val loaders = info?.loaderInfos?.joinToString { it.loader.displayName }.orEmpty()
+                com.movtery.zalithlauncher.discord.DiscordPresence.update(
+                    "Playing ${config.version.getVersionName()}",
+                    listOf("Minecraft ${info?.minecraftVersion.orEmpty()}", loaders)
+                        .filter { it.isNotBlank() }.joinToString(" • ")
+                )
+
                 LaunchSession(
                     activityTitle = config.version.getVersionName(),
                     launcher = launcher,

@@ -32,9 +32,13 @@ JNI_FN(nativeUpdate)(JNIEnv *env, jobject, jstring details, jstring state) {
     activity.SetState(toString(env, state));
     activity.SetName("Doctor Craft");
     discordpp::ActivityAssets assets;
-    assets.SetLargeImage("logo");
+    assets.SetLargeImage("https://raw.githubusercontent.com/saeedaffan099-hub/Doctor-Craft/main/doctor-craft-logo.png");
     assets.SetLargeText("Doctor Craft");
     activity.SetAssets(assets);
+    discordpp::ActivityButton button;
+    button.SetLabel("Join Discord");
+    button.SetUrl("https://discord.gg/ZgMw9C9Gcz");
+    activity.AddButton(button);
 
     discordpp::ActivityTimestamps timestamps;
     timestamps.SetStart(time(nullptr));
