@@ -30,6 +30,11 @@ JNI_FN(nativeUpdate)(JNIEnv *env, jobject, jstring details, jstring state) {
     activity.SetType(discordpp::ActivityTypes::Playing);
     activity.SetDetails(toString(env, details));
     activity.SetState(toString(env, state));
+    activity.SetName("Doctor Craft");
+    discordpp::ActivityAssets assets;
+    assets.SetLargeImage("logo");
+    assets.SetLargeText("Doctor Craft");
+    activity.SetAssets(assets);
 
     discordpp::ActivityTimestamps timestamps;
     timestamps.SetStart(time(nullptr));
