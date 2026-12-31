@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -494,18 +495,6 @@ private fun VersionsContent(
                 }
             }
 
-            // 启动游戏按钮
-            ScalingIconButton(
-                modifier = Modifier.padding(end = 8.dp),
-                onClick = {
-                    onLaunchGame(null)
-                }
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_play_arrow_filled),
-                    contentDescription = stringResource(R.string.main_launch_game),
-                )
-            }
         }
     }
 }
@@ -602,6 +591,19 @@ private fun ActionMenuContent(
                 },
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
+            Text(
+                modifier = Modifier.padding(start = 8.dp),
+                text = "DOCTOR CRAFT",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                modifier = Modifier.padding(start = 8.dp, bottom = 6.dp),
+                text = "Unofficial Modified Version",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
             val accShape = rememberSettingsCardShape(CardPosition.Top)
             val bottomShape = rememberSettingsCardShape(CardPosition.Bottom)
 
@@ -706,6 +708,27 @@ private fun ActionMenuContent(
                         )
                     }
                 }
+            }
+
+            Button(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+                    .height(52.dp)
+                    .actionMenuDragExclusion(),
+                enabled = version != null && !isRefreshing,
+                shape = MaterialTheme.shapes.medium,
+                onClick = { onLaunchGame(null) }
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_play_arrow_filled),
+                    contentDescription = null
+                )
+                Text(
+                    modifier = Modifier.padding(start = 8.dp),
+                    text = stringResource(R.string.main_launch_game),
+                    style = MaterialTheme.typography.titleMedium
+                )
             }
         }
     }

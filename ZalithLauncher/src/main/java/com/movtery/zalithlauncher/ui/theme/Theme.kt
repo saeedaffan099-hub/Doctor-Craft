@@ -123,6 +123,33 @@ private val embermireDark = darkColorScheme(
     surfaceContainerHighest = surfaceContainerHighestDark.embermire,
 )
 
+// Doctor Craft: near-black surfaces with an emerald accent
+private val doctorCraftDark = embermireDark.copy(
+    primary = Color(0xFF2EE59D),
+    onPrimary = Color(0xFF00210F),
+    primaryContainer = Color(0xFF0F3D2A),
+    onPrimaryContainer = Color(0xFFB8FFDC),
+    secondary = Color(0xFF7FD8B0),
+    onSecondary = Color(0xFF00210F),
+    secondaryContainer = Color(0xFF1A2E26),
+    onSecondaryContainer = Color(0xFFCFF5E3),
+    tertiary = Color(0xFF5CC8FF),
+    onTertiary = Color(0xFF001E2E),
+    background = Color(0xFF0B0F0E),
+    onBackground = Color(0xFFE6EDEA),
+    surface = Color(0xFF0B0F0E),
+    onSurface = Color(0xFFE6EDEA),
+    surfaceVariant = Color(0xFF1C2421),
+    onSurfaceVariant = Color(0xFFA9B8B2),
+    outline = Color(0xFF52615B),
+    outlineVariant = Color(0xFF26302C),
+    surfaceContainerLowest = Color(0xFF080B0A),
+    surfaceContainerLow = Color(0xFF101514),
+    surfaceContainer = Color(0xFF141A18),
+    surfaceContainerHigh = Color(0xFF1A2220),
+    surfaceContainerHighest = Color(0xFF212B28),
+)
+
 private val velvetRoseLight = lightColorScheme(
     primary = primaryLight.velvetRose,
     onPrimary = onPrimaryLight.velvetRose,
@@ -624,7 +651,7 @@ fun ZalithLauncherTheme(
             }
 
             darkTheme -> when (colorTheme) {
-                ColorThemeType.EMBERMIRE -> embermireDark
+                ColorThemeType.EMBERMIRE -> doctorCraftDark
                 ColorThemeType.VELVET_ROSE -> velvetRoseDark
                 ColorThemeType.MISTWAVE -> mistwaveDark
                 ColorThemeType.GLACIER -> glacierDark
@@ -635,7 +662,7 @@ fun ZalithLauncherTheme(
                     color = customColor,
                     style = customPaletteStyle
                 )
-                else -> embermireDark
+                else -> doctorCraftDark
             }
 
             else -> when (colorTheme) {
