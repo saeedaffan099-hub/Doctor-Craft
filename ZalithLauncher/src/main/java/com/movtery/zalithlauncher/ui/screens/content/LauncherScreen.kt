@@ -597,12 +597,6 @@ private fun ActionMenuContent(
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary
             )
-            Text(
-                modifier = Modifier.padding(start = 8.dp, bottom = 6.dp),
-                text = "Unofficial Modified Version",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
 
             val accShape = rememberSettingsCardShape(CardPosition.Top)
             val bottomShape = rememberSettingsCardShape(CardPosition.Bottom)
