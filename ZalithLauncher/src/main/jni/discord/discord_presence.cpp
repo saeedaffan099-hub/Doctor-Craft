@@ -1,61 +1,54 @@
+#define DISCORDPP_IMPLEMENTATION
+#include <discord_partner_sdk/discordpp.h>
+#include <android/log.h>
 #include <jni.h>
-#include <cstdint>
-#include <cstring>
-#include <cstdio>
-#include <mutex>
-#include "cdiscord.h"
+#include <ctime>
+#include <memory>
+#include <string>
 
-static Discord_Client client{};
-static Discord_Activity activity{};
-static bool initialized = false;
-static std::mutex discordMutex;
+static std::shared_ptr<discordpp::Client> client;
 
-static Discord_String makeString(const char* value) {
-    Discord_String s{};
-    s.ptr = (uint8_t*)value;
-    s.size = strlen(value);
-    return s;
+static std::string toString(JNIEnv *env, jstring s) {
+    const char *chars = env->GetStringUTFChars(s, nullptr);
+    std::string out(chars);
+    env->ReleaseStringUTFChars(s, chars);
+    return out;
+}
+
+#define JNI_FN(name) Java_com_movtery_zalithlauncher_discord_DiscordPresence_##name
+
+extern "C" JNIEXPORT void JNICALL
+JNI_FN(nativeInit)(JNIEnv *, jobject, jlong appId) {
+    client = std::make_shared<discordpp::Client>();
+    client->SetApplicationId(static_cast<uint64_t>(appId));
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_movtery_zalithlauncher_bridge_DiscordPresence_nativeStart(
-        JNIEnv* env, jclass clazz, jstring version) {
-    std::lock_guard<std::mutex> lock(discordMutex);
+JNI_FN(nativeUpdate)(JNIEnv *env, jobject, jstring details, jstring state) {
+    if (!client) return;
+    discordpp::Activity activity;
+    activity.SetType(discordpp::ActivityTypes::Playing);
+    activity.SetDetails(toString(env, details));
+    activity.SetState(toString(env, state));
 
-    if (initialized) return;
+    discordpp::ActivityTimestamps timestamps;
+    timestamps.SetStart(time(nullptr));
+    activity.SetTimestamps(timestamps);
 
-    const char* v = env->GetStringUTFChars(version, nullptr);
-    Discord_Client_Init(&client);
-    Discord_Client_SetApplicationId(&client, 1587007973002313893ULL);
-    Discord_Client_Connect(&client);
-
-    Discord_Activity_Init(&activity);
-    Discord_Activity_SetName(&activity, makeString("Minecraft"));
-    Discord_Activity_SetType(&activity, Discord_ActivityTypes_Playing);
-
-    char details[128];
-    snprintf(details, sizeof(details), "Playing Minecraft %s", v);
-    Discord_String detailString = makeString(details);
-    Discord_Activity_SetDetails(&activity, &detailString);
-
-    Discord_String stateString = makeString("Doctor Craft Launcher");
-    Discord_Activity_SetState(&activity, &stateString);
-
-    Discord_Client_UpdateRichPresence(&client, &activity, nullptr, nullptr, nullptr);
-
-    env->ReleaseStringUTFChars(version, v);
-    initialized = true;
+    client->UpdateRichPresence(activity, [](const discordpp::ClientResult &result) {
+        if (!result.Successful()) {
+            __android_log_print(ANDROID_LOG_ERROR, "DiscordPresence", "%s",
+                                result.ToString().c_str());
+        }
+    });
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_movtery_zalithlauncher_bridge_DiscordPresence_nativeStop(
-        JNIEnv*, jclass) {
-    std::lock_guard<std::mutex> lock(discordMutex);
-    if (!initialized) return;
+JNI_FN(nativeClear)(JNIEnv *, jobject) {
+    if (client) client->ClearRichPresence();
+}
 
-    Discord_Client_ClearRichPresence(&client);
-    Discord_Client_Disconnect(&client);
-    Discord_Activity_Drop(&activity);
-    Discord_Client_Drop(&client);
-    initialized = false;
+extern "C" JNIEXPORT void JNICALL
+JNI_FN(nativeRunCallbacks)(JNIEnv *, jobject) {
+    discordpp::RunCallbacks();
 }

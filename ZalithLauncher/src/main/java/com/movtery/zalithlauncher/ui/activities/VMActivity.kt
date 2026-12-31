@@ -491,6 +491,8 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.movtery.zalithlauncher.discord.DiscordPresence.start(this)
+        com.movtery.zalithlauncher.discord.DiscordPresence.update("Playing Minecraft", "Doctor Craft Launcher")
         noteWeaverViewModel.attach(this)
 
         //初始化物理鼠标连接检查器
