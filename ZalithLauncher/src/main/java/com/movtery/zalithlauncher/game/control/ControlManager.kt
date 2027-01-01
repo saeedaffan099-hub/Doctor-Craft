@@ -217,7 +217,7 @@ object ControlManager {
         try {
             inputStream.use { stream ->
                 val jsonString = stream.readString()
-                val layout = loadLayoutFromString(jsonString)
+                val layout = loadLayoutFromString(convertOldLayout(jsonString) ?: jsonString)
                 layout.saveToFile(file)
             }
             onFinished()
