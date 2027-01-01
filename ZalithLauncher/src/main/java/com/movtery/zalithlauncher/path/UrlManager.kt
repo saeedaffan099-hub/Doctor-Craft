@@ -56,7 +56,7 @@ const val URL_PROJECT_INFO_GITEE: String = "https://gitee.com/movtery/Zalith-Inf
 const val URL_PROJECT_INFO_MIAWA: String = "https://repo.miawa.cn/zalith-info"
 const val URL_COMMUNITY: String = "https://github.com/ZalithLauncher/ZalithLauncher2/graphs/contributors"
 const val URL_WEBLATE: String = "https://hosted.weblate.org/projects/zalithlauncher2"
-const val URL_SUPPORT: String = "https://discord.gg/ZgMw9C9Gcz"
+const val URL_SUPPORT: String = "https://discord.gg/jRVvUFQ2hh"
 const val URL_EASYTIER: String = "https://easytier.cn/"
 
 const val URL_GITHUB_RENDERER_PLUGINS = "https://github.com/ShirosakiMio/FCLRendererPlugin/releases/tag/Renderer"

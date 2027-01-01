@@ -37,8 +37,12 @@ JNI_FN(nativeUpdate)(JNIEnv *env, jobject, jstring details, jstring state) {
     activity.SetAssets(assets);
     discordpp::ActivityButton button;
     button.SetLabel("Join Discord");
-    button.SetUrl("https://discord.gg/ZgMw9C9Gcz");
+    button.SetUrl("https://discord.gg/jRVvUFQ2hh");
     activity.AddButton(button);
+    discordpp::ActivityButton download;
+    download.SetLabel("Get Doctor Craft");
+    download.SetUrl("https://github.com/saeedaffan099-hub/Doctor-Craft/releases");
+    activity.AddButton(download);
 
     discordpp::ActivityTimestamps timestamps;
     timestamps.SetStart(time(nullptr));

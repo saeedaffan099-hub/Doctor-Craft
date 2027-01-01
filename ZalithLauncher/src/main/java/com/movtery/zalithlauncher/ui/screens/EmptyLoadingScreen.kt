@@ -1,5 +1,7 @@
 package com.movtery.zalithlauncher.ui.screens
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +31,7 @@ fun EmptyLoadingScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Image(
-                modifier = Modifier.size(58.dp),
+                modifier = Modifier.size(72.dp).clip(CircleShape),
                 painter = painterResource(R.drawable.img_launcher),
                 contentDescription = stringResource(R.string.generic_loading)
             )

@@ -1,5 +1,6 @@
 package com.movtery.zalithlauncher.ui.screens.content
 
+import androidx.compose.ui.platform.LocalUriHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -130,9 +131,10 @@ private fun autoProfile(context: Context): String {
     (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(info)
     val gb = info.totalMem / 1_000_000_000.0
     val ram = when {
-        gb <= 4.5 -> 1280
-        gb <= 6.5 -> 2304
-        else -> 3072
+        gb <= 4.5 -> 1024
+        gb <= 6.5 -> 1536
+        gb <= 8.5 -> 2048
+        else -> 2560
     }
     GameSettings.ramAllocation.save(ram)
     return "Game memory set to $ram MB. Per-version memory settings still take priority."
@@ -211,6 +213,8 @@ fun DoctorPanel(version: Version?) {
     Column {
         Text(playtime)
         Button(onClick = { open = true }) { Text("Doctor Tools") }
+        val uriHandler = LocalUriHandler.current
+        Button(onClick = { uriHandler.openUri("https://discord.gg/jRVvUFQ2hh") }) { Text("Join Discord") }
     }
 
     if (!open) return
