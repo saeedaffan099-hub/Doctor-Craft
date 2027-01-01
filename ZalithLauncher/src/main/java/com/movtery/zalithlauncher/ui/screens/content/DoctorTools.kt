@@ -1,5 +1,13 @@
 package com.movtery.zalithlauncher.ui.screens.content
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+import java.security.MessageDigest
+import java.net.HttpURLConnection
+import java.net.URL
 import android.app.ActivityManager
 import android.content.Context
 import androidx.compose.foundation.layout.Column
@@ -130,17 +138,57 @@ private fun autoProfile(context: Context): String {
     return "Game memory set to $ram MB. Per-version memory settings still take priority."
 }
 
-private fun setupCode(version: Version) =
-    "DC1|${version.getVersionName()}|" + modFiles(mods(version)).map { it.name }.sorted().joinToString(";")
+private fun sha1(file: File): String =
+    MessageDigest.getInstance("SHA-1").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
 
-private fun compare(version: Version, code: String): String {
+// Only enabled jars go into the code, identified by their exact file hash
+private fun setupCode(version: Version) =
+    "DC2|${version.getVersionInfo()?.minecraftVersion}|" +
+            modFiles(mods(version)).filter { it.name.endsWith(".jar") }.joinToString(",") { sha1(it) }
+
+/** Downloads the exact same mod files from Modrinth. */
+private fun install(version: Version, code: String): String {
     val parts = code.trim().split("|")
-    if (parts.size != 3 || parts[0] != "DC1") return "That is not a Doctor Craft code."
-    val theirs = parts[2].split(";").filter { it.isNotBlank() }.toSet()
-    val mine = modFiles(mods(version)).map { it.name }.toSet()
-    return "Friend's version: ${parts[1]}\n" +
-            "You are missing: ${(theirs - mine).joinToString().ifEmpty { "nothing" }}\n" +
-            "Only you have: ${(mine - theirs).joinToString().ifEmpty { "nothing" }}"
+    require(parts.size == 3 && parts[0] == "DC2") { "That is not a Doctor Craft code." }
+    val mine = version.getVersionInfo()?.minecraftVersion
+    require(parts[1] == mine) { "This code is for Minecraft ${parts[1]}. Select that version with the same mod loader." }
+    val hashes = parts[2].split(",").filter { it.matches(Regex("[0-9a-f]{40}")) }.distinct()
+
+    val connection = URL("https://api.modrinth.com/v2/version_files").openConnection() as HttpURLConnection
+    connection.requestMethod = "POST"
+    connection.doOutput = true
+    connection.connectTimeout = 15000
+    connection.readTimeout = 30000
+    connection.setRequestProperty("Content-Type", "application/json")
+    connection.setRequestProperty("User-Agent", "saeedaffan099-hub/Doctor-Craft")
+    val body = JSONObject().put("hashes", JSONArray(hashes)).put("algorithm", "sha1")
+    connection.outputStream.use { it.write(body.toString().toByteArray()) }
+    val found = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+
+    val dir = mods(version).apply { mkdirs() }
+    val have = modFiles(dir).filter { it.name.endsWith(".jar") }.map { sha1(it) }.toSet()
+    var added = 0
+    var missing = 0
+    for (hash in hashes) {
+        if (hash in have) continue
+        val files = found.optJSONObject(hash)?.getJSONArray("files")
+        val match = (0 until (files?.length() ?: 0)).map { files!!.getJSONObject(it) }
+            .firstOrNull { it.getJSONObject("hashes").getString("sha1") == hash }
+        if (match == null) {
+            missing++
+            continue
+        }
+        val target = File(dir, File(match.getString("filename")).name)
+        val temp = File(dir, "${target.name}.part")
+        URL(match.getString("url")).openStream().use { input -> temp.outputStream().use { input.copyTo(it) } }
+        if (sha1(temp) == hash && !target.exists() && temp.renameTo(target)) added++ else {
+            temp.delete()
+            missing++
+        }
+    }
+    val extra = (have - hashes.toSet()).size
+    return "Added $added mods. Not available: $missing. " +
+            "You also have $extra mods that are not in the code."
 }
 
 /** Playtime line and the Doctor Tools panel for the Home screen. */
@@ -148,6 +196,7 @@ private fun compare(version: Version, code: String): String {
 fun DoctorPanel(version: Version?) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
@@ -192,7 +241,14 @@ fun DoctorPanel(version: Version?) {
                     label = { Text("Friend's code") },
                     singleLine = true
                 )
-                TextButton(onClick = { act { compare(version, code) } }) { Text("Compare mods") }
+                TextButton(onClick = {
+                    result = "Downloading..."
+                    scope.launch {
+                        result = withContext(Dispatchers.IO) {
+                            runCatching { install(version, code) }.getOrElse { "Failed: ${it.message}" }
+                        }
+                    }
+                }) { Text("Install friend's mods") }
             }
         }
     )

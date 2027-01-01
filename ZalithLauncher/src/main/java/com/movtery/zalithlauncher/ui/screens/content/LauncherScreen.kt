@@ -18,6 +18,10 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -151,6 +155,7 @@ fun LauncherScreen(
     ) { isVisible ->
         val ctx = rememberAnimatedContext(isVisible = isVisible)
         val colors = MaterialTheme.colorScheme
+        var walking by remember { mutableStateOf(false) }
         val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
         val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
         val isRefreshing by VersionsManager.isRefreshing.collectAsStateWithLifecycle()
@@ -172,9 +177,29 @@ fun LauncherScreen(
                     .align(Alignment.CenterEnd)
                     .fillMaxHeight()
                     .fillMaxWidth(0.36f)
-                    .padding(top = 56.dp),
-                dockedSide = ActionMenuSide.END
+                    .padding(top = 56.dp)
+                    .drawBehind {
+                        // Soft shadow under the feet
+                        val shadow = Size(size.width * 0.55f, size.height * 0.08f)
+                        val corner = Offset((size.width - shadow.width) / 2, size.height * 0.88f)
+                        for (ring in 0..5) {
+                            val grow = ring * 5.dp.toPx()
+                            drawOval(
+                                color = Color.Black.copy(alpha = 0.10f),
+                                topLeft = corner - Offset(grow, grow / 4),
+                                size = Size(shadow.width + grow * 2, shadow.height + grow / 2)
+                            )
+                        }
+                    },
+                dockedSide = ActionMenuSide.END,
+                walking = walking
             )
+            TextButton(
+                modifier = Modifier.align(Alignment.BottomEnd),
+                onClick = { walking = !walking }
+            ) {
+                Text(if (walking) "Stop" else "Emote: Walk")
+            }
 
             Column(modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(0.6f)) {
                 Text(
@@ -495,6 +520,7 @@ private fun VersionsContent(
 private fun PetModelContent(
     dockedSide: ActionMenuSide,
     modifier: Modifier = Modifier,
+    walking: Boolean = false,
 ) {
     val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
     val refreshWardrobe by AccountsManager.refreshWardrobe.collectAsStateWithLifecycle()
@@ -536,7 +562,7 @@ private fun PetModelContent(
         arm = armModel,
         yaw = yaw,
         lightAzimuth = lightAzimuth,
-        animation = PetAnimation.Idle,
+        animation = if (walking) PetAnimation.Walking else PetAnimation.Idle,
         tapReaction = PetTapReaction.Interact,
         dragYaw = false
     )
