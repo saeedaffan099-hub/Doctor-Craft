@@ -18,6 +18,12 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import kotlin.math.sin
+import kotlin.math.abs
+import kotlin.math.PI
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -156,6 +162,16 @@ fun LauncherScreen(
         val ctx = rememberAnimatedContext(isVisible = isVisible)
         val colors = MaterialTheme.colorScheme
         var walking by remember { mutableStateOf(false) }
+        // Tap the character to play the next emote
+        var emote by remember { mutableStateOf(0) }
+        var taps by remember { mutableStateOf(0) }
+        val progress = remember { Animatable(0f) }
+        LaunchedEffect(taps) {
+            if (taps == 0) return@LaunchedEffect
+            progress.snapTo(0f)
+            progress.animateTo(1f, tween(durationMillis = 1400, easing = LinearEasing))
+            progress.snapTo(0f)
+        }
         val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
         val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
         val isRefreshing by VersionsManager.isRefreshing.collectAsStateWithLifecycle()
@@ -190,9 +206,50 @@ fun LauncherScreen(
                                 size = Size(shadow.width + grow * 2, shadow.height + grow / 2)
                             )
                         }
+                    }
+                    .graphicsLayer {
+                        val p = progress.value
+                        if (p == 0f) return@graphicsLayer
+                        val wave = sin(p * 2f * PI.toFloat() * 3f)
+                        when (emote) {
+                            // Triple jump
+                            0 -> translationY = -abs(wave) * 40.dp.toPx()
+                            // Spin
+                            1 -> rotationY = p * 720f
+                            // Side dance
+                            2 -> {
+                                translationX = wave * 30.dp.toPx()
+                                rotationZ = wave * 12f
+                            }
+                            // Backflip
+                            3 -> {
+                                translationY = -sin(p * PI.toFloat()) * 60.dp.toPx()
+                                rotationZ = -p * 360f
+                            }
+                            // Victory bounce
+                            else -> {
+                                scaleX = 1f + wave * 0.08f
+                                scaleY = 1f - wave * 0.08f
+                                translationY = -abs(wave) * 16.dp.toPx()
+                            }
+                        }
                     },
                 dockedSide = ActionMenuSide.END,
                 walking = walking
+            )
+            // Transparent tap area over the character
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
+                    .fillMaxWidth(0.36f)
+                    .padding(top = 56.dp, bottom = 48.dp)
+                    .clickable(interactionSource = null, indication = null) {
+                        if (!progress.isRunning) {
+                            emote = (0..4).filter { it != emote }.random()
+                            taps++
+                        }
+                    }
             )
             TextButton(
                 modifier = Modifier.align(Alignment.BottomEnd),
