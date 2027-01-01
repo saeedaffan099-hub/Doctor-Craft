@@ -15,7 +15,7 @@ object DiscordPresence {
     private val pump = object : Runnable {
         override fun run() {
             nativeRunCallbacks()
-            handler.postDelayed(this, 500)
+            handler.postDelayed(this, 2000)
         }
     }
 

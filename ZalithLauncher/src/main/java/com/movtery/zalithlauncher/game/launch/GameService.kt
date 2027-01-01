@@ -33,6 +33,8 @@ import com.movtery.zalithlauncher.utils.logging.Logger
 private const val TAG = "GameService"
 
 class GameService : Service() {
+    private val ACTION_EXIT = "doctorcraft.EXIT_GAME"
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -41,6 +43,13 @@ class GameService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_EXIT) {
+            // This service lives in the :game process, so this closes only the game
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            android.os.Process.killProcess(android.os.Process.myPid())
+            return START_NOT_STICKY
+        }
         //确保服务处于前台
         startForegroundNotification()
         return START_NOT_STICKY
@@ -52,6 +61,16 @@ class GameService : Service() {
         val notification: Notification = NotificationCompat.Builder(this, data.channelId)
             .setContentTitle(getString(R.string.notification_jvm_running_name))
             .setOngoing(true)
+            .addAction(
+                0,
+                "Exit game",
+                android.app.PendingIntent.getService(
+                    this,
+                    0,
+                    Intent(this, GameService::class.java).setAction(ACTION_EXIT),
+                    android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
+                )
+            )
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setSmallIcon(R.mipmap.ic_launcher)
             .build()
