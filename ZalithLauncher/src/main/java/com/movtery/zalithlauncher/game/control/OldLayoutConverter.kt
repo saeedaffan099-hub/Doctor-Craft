@@ -20,6 +20,46 @@ internal fun convertOldLayout(json: String): String? {
     fun id(length: Int) = UUID.randomUUID().toString().replace("-", "").take(length)
 
     val mainId = id(12)
+    val styles = JSONArray()
+    val styleIds = mutableMapOf<String, String>()
+
+    // Keeps the file's own stroke and curve; adds a round stroked look where it has none
+    fun style(b: JSONObject, w: Double, h: Double): String {
+        fun color(key: String, fallback: Long) =
+            if (b.has(key)) b.getInt(key).toLong() and 0xFFFFFFFFL else fallback
+
+        val stroke = b.optDouble("strokeWidth", 0.0)
+        val corner = b.optDouble("cornerRadius", 0.0)
+        val border = if (stroke > 0) stroke.roundToInt().coerceIn(1, 10) else 1
+        val borderColor = if (stroke > 0) color("strokeColor", 0xFFFFFFFFL) else 0x99FFFFFFL
+        val percent = if (corner > 0) corner.coerceAtMost(100.0) else 70.0
+        val radius = (minOf(w, h) / 2 * percent / 100).coerceIn(0.0, 100.0)
+        val background = color("bgColor", 0x80000000L)
+        // Fully transparent files would import as invisible buttons
+        val opacity = b.optDouble("opacity", 1.0)
+        val alpha = if (opacity < 0.05) 1.0 else opacity.coerceAtMost(1.0)
+
+        return styleIds.getOrPut("$background $borderColor $border $radius $alpha") {
+            val uuid = id(12)
+            val corners = JSONObject()
+                .put("topStart", radius).put("topEnd", radius)
+                .put("bottomEnd", radius).put("bottomStart", radius)
+            val look = JSONObject()
+                .put("alpha", alpha).put("pressedAlpha", 1.0)
+                .put("backgroundColor", background).put("pressedBackgroundColor", 0xB3888888L)
+                .put("contentColor", 0xFFFFFFFFL).put("pressedContentColor", 0xFFFFFFFFL)
+                .put("borderWidth", border).put("pressedBorderWidth", border)
+                .put("borderColor", borderColor).put("pressedBorderColor", 0xFFFFFFFFL)
+                .put("borderRadius", corners).put("pressedBorderRadius", corners)
+            styles.put(
+                JSONObject()
+                    .put("name", "style ${styles.length() + 1}").put("uuid", uuid)
+                    .put("animateSwap", false).put("commonStyle", false)
+                    .put("lightStyle", look).put("darkStyle", look)
+            )
+            uuid
+        }
+    }
     val main = JSONArray()
     val top = JSONArray()
 
@@ -85,6 +125,7 @@ internal fun convertOldLayout(json: String): String? {
                 .put("x", position("dynamicX", screenW, w))
                 .put("y", position("dynamicY", screenH, h)))
             .put("buttonSize", size)
+            .put("buttonStyle", style(b, w, h))
             .put("textAlignment", "Center")
             .put("visibilityType", if (inGame == inMenu) "always" else if (inGame) "in_game" else "in_menu")
             .put("clickEvents", events)
@@ -105,7 +146,7 @@ internal fun convertOldLayout(json: String): String? {
     return JSONObject()
         .put("info", info)
         .put("layers", JSONArray().put(layer("gui", id(12), top)).put(layer("main", mainId, main)))
-        .put("styles", JSONArray())
+        .put("styles", styles)
         .put("editorVersion", 12)
         .toString()
 }
