@@ -126,7 +126,7 @@ private fun diagnose(version: Version): String {
     return if (found.isEmpty()) "No known problem found in the last log." else found.joinToString("\n")
 }
 
-private fun autoProfile(context: Context): String {
+private fun autoProfile(context: Context, version: Version?): String {
     val info = ActivityManager.MemoryInfo()
     (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(info)
     val gb = info.totalMem / 1_000_000_000.0
@@ -137,7 +137,28 @@ private fun autoProfile(context: Context): String {
         else -> 2560
     }
     GameSettings.ramAllocation.save(ram)
-    return "Game memory set to $ram MB. Per-version memory settings still take priority."
+    val memory = "Game memory set to $ram MB. Per-version memory settings still take priority."
+    if (version == null) return "$memory Select a version to set graphics too."
+
+    val chunks = when {
+        gb <= 4.5 -> 4
+        gb <= 6.5 -> 6
+        gb <= 8.5 -> 8
+        else -> 10
+    }
+    val values = mapOf(
+        "renderDistance" to chunks.toString(),
+        "simulationDistance" to "5",
+        "maxFps" to if (gb <= 6.5) "60" else "90",
+    )
+    // Change only these lines of Minecraft's options.txt, keep everything else
+    val options = File(version.getGameDir(), "options.txt")
+    val lines = if (options.isFile) options.readLines() else emptyList()
+    if (options.isFile) options.copyTo(File(options.parentFile, "options.doctor_backup.txt"), overwrite = true)
+    val kept = lines.filterNot { it.substringBefore(':') in values }
+    options.parentFile?.mkdirs()
+    options.writeText((kept + values.map { "${it.key}:${it.value}" }).joinToString("\n") + "\n")
+    return "$memory Render distance set to $chunks chunks. Start the game again to apply."
 }
 
 private fun sha1(file: File): String =
@@ -228,7 +249,7 @@ fun DoctorPanel(version: Version?) {
         text = {
             Column(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
                 Text(result)
-                TextButton(onClick = { act { autoProfile(context) } }) { Text("Auto performance profile") }
+                TextButton(onClick = { act { autoProfile(context, version) } }) { Text("Auto performance profile") }
                 if (version == null) return@Column
                 TextButton(onClick = { act { diagnose(version) } }) { Text("Crash doctor") }
                 TextButton(onClick = { act { restoreSetup(version) } }) { Text("Restore last working mods") }
