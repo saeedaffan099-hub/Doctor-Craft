@@ -253,6 +253,8 @@ android {
             )
         }
         debug {
+            // Not debuggable: Android can fully optimize the app, signing stays the same
+            isDebuggable = false
             isMinifyEnabled = false
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"

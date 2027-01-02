@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.main
 
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
@@ -264,23 +265,22 @@ fun MainScreen(
 }
 
 /** Warm light from the top, a faint violet corner and two thin gold arcs. */
-private fun Modifier.doctorBackground(accent: Color, second: Color): Modifier = drawBehind {
-    fun glow(color: Color, alpha: Float, center: Offset, radius: Float) = drawCircle(
-        brush = Brush.radialGradient(listOf(color.copy(alpha = alpha), Color.Transparent), center, radius),
-        radius = radius,
-        center = center
-    )
-    glow(accent, 0.20f, Offset(size.width * 0.75f, -size.height * 0.15f), size.width * 0.6f)
-    glow(second, 0.14f, Offset(0f, size.height), size.width * 0.45f)
+private fun Modifier.doctorBackground(accent: Color, second: Color): Modifier = drawWithCache {
+    // Brushes are built once per size, not on every frame
+    val topCenter = Offset(size.width * 0.75f, -size.height * 0.15f)
+    val topRadius = size.width * 0.6f
+    val top = Brush.radialGradient(listOf(accent.copy(alpha = 0.20f), Color.Transparent), topCenter, topRadius)
+    val bottomCenter = Offset(0f, size.height)
+    val bottomRadius = size.width * 0.45f
+    val bottom = Brush.radialGradient(listOf(second.copy(alpha = 0.14f), Color.Transparent), bottomCenter, bottomRadius)
+    val ring = Offset(size.width * 0.82f, size.height * 0.55f)
+    val line = Stroke(width = 1.dp.toPx())
 
-    val center = Offset(size.width * 0.82f, size.height * 0.55f)
-    listOf(0.55f to 0.16f, 0.72f to 0.08f).forEach { (scale, alpha) ->
-        drawCircle(
-            color = accent.copy(alpha = alpha),
-            radius = size.height * scale,
-            center = center,
-            style = Stroke(width = 1.dp.toPx())
-        )
+    onDrawBehind {
+        drawCircle(top, topRadius, topCenter)
+        drawCircle(bottom, bottomRadius, bottomCenter)
+        drawCircle(accent.copy(alpha = 0.16f), size.height * 0.55f, ring, style = line)
+        drawCircle(accent.copy(alpha = 0.08f), size.height * 0.72f, ring, style = line)
     }
 }
 
