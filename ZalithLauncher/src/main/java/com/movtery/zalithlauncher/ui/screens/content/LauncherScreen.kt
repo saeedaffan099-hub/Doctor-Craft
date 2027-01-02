@@ -210,7 +210,23 @@ fun LauncherScreen(
                     DoctorPanel(version)
                 }
 
-                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                // Account on top, character under it
+                Column(
+                    modifier = Modifier.weight(0.7f).fillMaxHeight(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                BackgroundCard(
+                    shape = MaterialTheme.shapes.medium,
+                    onClick = {
+                        backStackViewModel.mainScreen.navigateTo(
+                            screenKey = NestedNavKey.AccountManager(FirstLoginMenu.NONE),
+                            useClassEquality = true
+                        )
+                    }
+                ) {
+                    AccountAvatarRow(avatarSize = 32.dp, placeholderSize = 28.dp, textSpacer = 0.dp)
+                }
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             // Player skin
             PetModelContent(
                 modifier = Modifier
@@ -275,25 +291,8 @@ fun LauncherScreen(
                         }
                     }
             )
-            TextButton(
-                modifier = Modifier.align(Alignment.BottomEnd),
-                onClick = { walking = !walking }
-            ) {
-                Text(if (walking) "Stop" else "Emote: Walk")
-            }
 
                 }
-
-                BackgroundCard(
-                    shape = MaterialTheme.shapes.medium,
-                    onClick = {
-                        backStackViewModel.mainScreen.navigateTo(
-                            screenKey = NestedNavKey.AccountManager(FirstLoginMenu.NONE),
-                            useClassEquality = true
-                        )
-                    }
-                ) {
-                    AccountAvatarRow(avatarSize = 32.dp, placeholderSize = 28.dp, textSpacer = 0.dp)
                 }
             }
 
