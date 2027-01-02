@@ -262,7 +262,7 @@ fun MainScreen(
     }
 }
 
-/** Soft corner glows, a dot grid and slanted stripes behind every screen. */
+/** Soft corner glows and slanted stripes behind every screen. */
 private fun Modifier.doctorBackground(accent: Color, second: Color): Modifier = drawBehind {
     fun glow(color: Color, center: Offset, radius: Float) = drawCircle(
         brush = Brush.radialGradient(listOf(color.copy(alpha = 0.28f), Color.Transparent), center, radius),
@@ -271,18 +271,6 @@ private fun Modifier.doctorBackground(accent: Color, second: Color): Modifier = 
     )
     glow(accent, Offset(0f, 0f), size.width * 0.55f)
     glow(second, Offset(size.width, size.height), size.width * 0.5f)
-
-    val step = 28.dp.toPx()
-    val dot = 1.2.dp.toPx()
-    var x = step / 2
-    while (x < size.width) {
-        var y = step / 2
-        while (y < size.height) {
-            drawCircle(accent.copy(alpha = 0.14f), dot, Offset(x, y))
-            y += step
-        }
-        x += step
-    }
 
     // Slanted stripes near the top right
     repeat(4) { i ->

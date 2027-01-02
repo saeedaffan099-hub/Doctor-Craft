@@ -19,7 +19,17 @@ object DiscordPresence {
         }
     }
 
+    // On phones under about 8 GB, keep Discord's SDK out of the game process to save memory
+    private fun skipForGame(activity: Activity): Boolean {
+        if (activity.javaClass.simpleName != "VMActivity") return false
+        val info = android.app.ActivityManager.MemoryInfo()
+        (activity.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager)
+            .getMemoryInfo(info)
+        return info.totalMem < 6_500_000_000L
+    }
+
     fun start(activity: Activity) {
+        if (skipForGame(activity)) return
         runCatching {
             DiscordSocialSdkInit.setEngineActivity(activity)
             if (!started) {
