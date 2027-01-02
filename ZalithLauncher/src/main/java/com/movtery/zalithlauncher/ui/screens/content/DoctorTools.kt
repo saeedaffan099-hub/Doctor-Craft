@@ -161,6 +161,32 @@ private fun autoProfile(context: Context, version: Version?): String {
     return "$memory Render distance set to $chunks chunks. Start the game again to apply."
 }
 
+// Removes account details before a log leaves the launcher
+private fun redact(text: String) = text
+    .replace(Regex("(?i)((access_?token|session id is|--accessToken|--uuid|--username|setting user:)\\W+)\\S+"), "$1[hidden]")
+    .replace(Regex("eyJ[\\w-]+\\.[\\w-]+\\.[\\w-]+"), "[hidden]")
+    .replace(Regex("[\\w.+-]+@[\\w-]+\\.[\\w.]+"), "[hidden]")
+    .replace(Regex("\\b(\\d{1,3}\\.){3}\\d{1,3}\\b"), "[hidden]")
+
+private fun aiQuestion(context: Context, version: Version): String {
+    val info = ActivityManager.MemoryInfo()
+    (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(info)
+    val log = version.getLatestLog()
+    val tail = if (log.isFile) log.useLines { lines ->
+        val last = ArrayDeque<String>()
+        lines.forEach {
+            last.addLast(it)
+            if (last.size > 150) last.removeFirst()
+        }
+        last.joinToString("\n")
+    } else "No log yet."
+    val names = modFiles(mods(version)).map { it.name }.filter { it.endsWith(".jar") }
+    return "I play Minecraft ${version.getVersionInfo()?.minecraftVersion} Java on an Android phone " +
+            "(${android.os.Build.MODEL}, ${info.totalMem / 1_000_000_000} GB RAM). " +
+            "Explain in simple words what is wrong or slow, and how to fix it.\n\n" +
+            "Mods: ${names.joinToString()}\n\nEnd of the game log:\n" + redact(tail)
+}
+
 private fun sha1(file: File): String =
     MessageDigest.getInstance("SHA-1").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
 
@@ -252,6 +278,12 @@ fun DoctorPanel(version: Version?) {
                 TextButton(onClick = { act { autoProfile(context, version) } }) { Text("Auto performance profile") }
                 if (version == null) return@Column
                 TextButton(onClick = { act { diagnose(version) } }) { Text("Crash doctor") }
+                TextButton(onClick = {
+                    act {
+                        clipboard.setText(AnnotatedString(aiQuestion(context, version)))
+                        "Question copied. Open an AI chat and paste it. Check it for private details first."
+                    }
+                }) { Text("Ask AI (copy crash details)") }
                 TextButton(onClick = { act { restoreSetup(version) } }) { Text("Restore last working mods") }
                 TextButton(onClick = {
                     act {
