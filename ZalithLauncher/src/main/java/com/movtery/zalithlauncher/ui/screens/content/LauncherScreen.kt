@@ -18,6 +18,11 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
 import kotlin.math.sin
 import kotlin.math.abs
 import kotlin.math.PI
@@ -176,24 +181,43 @@ fun LauncherScreen(
         val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
         val isRefreshing by VersionsManager.isRefreshing.collectAsStateWithLifecycle()
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.linearGradient(
-                        listOf(colors.primary.copy(alpha = 0.22f), Color.Transparent, colors.tertiary.copy(alpha = 0.14f))
+        val versions by VersionsManager.versions.collectAsStateWithLifecycle()
+        val toVersions = {
+            backStackViewModel.mainScreen.removeAndNavigateTo(
+                remove = NestedNavKey.VersionSettings::class,
+                screenKey = NormalNavKey.VersionsManager
+            )
+        }
+
+        Column(modifier = Modifier.fillMaxSize().animated(ctx).padding(12.dp)) {
+            Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                // Title and tools
+                Column(
+                    modifier = Modifier.weight(1.1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = version?.getVersionName() ?: "Choose a version",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Black,
+                        color = colors.primary,
+                        maxLines = 2
                     )
-                )
-                .animated(ctx)
-                .padding(16.dp)
-        ) {
+                    Text(
+                        text = account?.let { "Welcome back, ${it.username}" } ?: "Sign in to start playing",
+                        color = colors.onSurfaceVariant
+                    )
+                    DoctorPanel(version)
+                }
+
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
             // Player skin
             PetModelContent(
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
+                    .align(Alignment.Center)
                     .fillMaxHeight()
-                    .fillMaxWidth(0.36f)
-                    .padding(top = 56.dp)
+                    .fillMaxWidth()
+                    
                     .drawBehind {
                         // Soft shadow under the feet
                         val shadow = Size(size.width * 0.55f, size.height * 0.08f)
@@ -240,10 +264,10 @@ fun LauncherScreen(
             // Transparent tap area over the character
             Box(
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
+                    .align(Alignment.Center)
                     .fillMaxHeight()
-                    .fillMaxWidth(0.36f)
-                    .padding(top = 56.dp, bottom = 48.dp)
+                    .fillMaxWidth()
+                    .padding(bottom = 48.dp)
                     .clickable(interactionSource = null, indication = null) {
                         if (!progress.isRunning) {
                             emote = (0..4).filter { it != emote }.random()
@@ -258,80 +282,76 @@ fun LauncherScreen(
                 Text(if (walking) "Stop" else "Emote: Walk")
             }
 
-            Column(modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(0.6f)) {
-                Text(
-                    text = "DOCTOR CRAFT",
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.Black,
-                    color = colors.primary
-                )
-                Text(
-                    text = account?.let { "Welcome back, ${it.username}" } ?: "Sign in to start playing",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurfaceVariant
-                )
-                DoctorPanel(version)
-            }
-
-            // Account chip
-            BackgroundCard(
-                modifier = Modifier.align(Alignment.TopEnd),
-                shape = MaterialTheme.shapes.medium,
-                onClick = {
-                    backStackViewModel.mainScreen.navigateTo(
-                        screenKey = NestedNavKey.AccountManager(FirstLoginMenu.NONE),
-                        useClassEquality = true
-                    )
                 }
-            ) {
-                AccountAvatarRow(avatarSize = 32.dp, placeholderSize = 28.dp, textSpacer = 0.dp)
+
+                BackgroundCard(
+                    shape = MaterialTheme.shapes.medium,
+                    onClick = {
+                        backStackViewModel.mainScreen.navigateTo(
+                            screenKey = NestedNavKey.AccountManager(FirstLoginMenu.NONE),
+                            useClassEquality = true
+                        )
+                    }
+                ) {
+                    AccountAvatarRow(avatarSize = 32.dp, placeholderSize = 28.dp, textSpacer = 0.dp)
+                }
             }
 
-            // Launch bar
-            Column(
-                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(0.6f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            // Version cards and the play button
+            Row(
+                modifier = Modifier.fillMaxWidth().height(76.dp).padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                BackgroundCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium
+                LazyRow(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        VersionsContent(
-                            modifier = Modifier.weight(1f),
-                            version = version,
-                            onLaunchGame = onLaunchGame,
-                            toVersionManageScreen = {
-                                backStackViewModel.mainScreen.removeAndNavigateTo(
-                                    remove = NestedNavKey.VersionSettings::class,
-                                    screenKey = NormalNavKey.VersionsManager
-                                )
+                    items(versions) { item ->
+                        val selected = item.getVersionName() == version?.getVersionName()
+                        BackgroundCard(
+                            modifier = Modifier.width(150.dp).fillMaxHeight(),
+                            shape = MaterialTheme.shapes.medium,
+                            border = BorderStroke(
+                                if (selected) 2.dp else 1.dp,
+                                colors.primary.copy(alpha = if (selected) 1f else 0.25f)
+                            ),
+                            // Tap to select, tap again for settings
+                            onClick = {
+                                if (selected) navigateToVersions(item)
+                                else if (item.isValid()) VersionsManager.saveVersion(item)
                             }
-                        )
-                        version?.let { current ->
-                            IconButton(onClick = { navigateToVersions(current) }) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_settings_filled),
-                                    contentDescription = stringResource(R.string.versions_manage_settings)
+                        ) {
+                            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                Text(item.getVersionName(), maxLines = 1, style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    text = if (selected) "Selected • settings" else "Tap to select",
+                                    maxLines = 1,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.onSurfaceVariant
                                 )
                             }
                         }
                     }
+                    item {
+                        TextButton(modifier = Modifier.fillMaxHeight(), onClick = { toVersions() }) {
+                            Text("All versions")
+                        }
+                    }
                 }
                 Button(
-                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    modifier = Modifier.width(190.dp).fillMaxHeight(),
                     enabled = version != null && !isRefreshing,
                     shape = CutCornerShape(topStart = 20.dp, bottomEnd = 20.dp),
                     onClick = { onLaunchGame(null) }
                 ) {
                     Icon(
-                        modifier = Modifier.size(30.dp),
                         painter = painterResource(R.drawable.ic_play_arrow_filled),
                         contentDescription = null
                     )
                     Text(
-                        modifier = Modifier.padding(start = 10.dp),
-                        text = stringResource(R.string.main_launch_game).uppercase(),
+                        modifier = Modifier.padding(start = 8.dp),
+                        text = "PLAY",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Black
                     )

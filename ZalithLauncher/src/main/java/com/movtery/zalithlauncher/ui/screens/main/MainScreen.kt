@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.main
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Brush
@@ -184,14 +185,14 @@ fun MainScreen(
         color = backgroundColor,
         contentColor = onBackgroundColor()
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
         ) {
             SideBar(
                 modifier = Modifier
-                    .fillMaxHeight()
-                    .width(64.dp),
+                    .fillMaxWidth()
+                    .height(52.dp),
                 mainScreenKey = mainScreenKey,
                 inLauncherScreen = inLauncherScreen,
                 taskRunning = taskRunning,
@@ -229,7 +230,7 @@ fun MainScreen(
 
             Box(
                 modifier = Modifier
-                    .fillMaxHeight()
+                    .fillMaxWidth()
                     .weight(1f)
                     .clipToBounds()
                     .doctorBackground(
@@ -306,7 +307,7 @@ private fun <E: TitledNavKey> SideBar(
     fun Item(icon: Int, label: String, selected: Boolean, onClick: () -> Unit) {
         IconButton(
             modifier = Modifier
-                .size(48.dp)
+                .size(44.dp)
                 .clip(MaterialTheme.shapes.medium)
                 .background(if (selected) colors.primary else Color.Transparent),
             onClick = onClick
@@ -320,16 +321,16 @@ private fun <E: TitledNavKey> SideBar(
         }
     }
 
-    Column(
+    Row(
         modifier = modifier
             .background(colors.surfaceContainerLowest)
-            .verticalScroll(rememberScrollState())
-            .padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
-            text = "DC",
+            text = "DOCTOR CRAFT",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Black,
             color = colors.primary
