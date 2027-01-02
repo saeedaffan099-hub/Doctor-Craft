@@ -187,6 +187,29 @@ private fun aiQuestion(context: Context, version: Version): String {
             "Mods: ${names.joinToString()}\n\nEnd of the game log:\n" + redact(tail)
 }
 
+/** Closes background apps, but never Discord or this launcher. */
+private fun boost(context: Context): String {
+    if (android.os.Build.VERSION.SDK_INT >= 34) {
+        return "Android 14 and newer does not let apps close other apps. Close them from Recent apps and keep Discord."
+    }
+    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+    fun freeMb(): Long {
+        val info = ActivityManager.MemoryInfo()
+        manager.getMemoryInfo(info)
+        return info.availMem / 1_048_576
+    }
+    val before = freeMb()
+    val launchable = android.content.Intent(android.content.Intent.ACTION_MAIN)
+        .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+    val apps = context.packageManager.queryIntentActivities(launchable, 0)
+        .map { it.activityInfo.packageName }
+        .distinct()
+        .filter { it != context.packageName && !it.startsWith("com.discord") }
+    apps.forEach { manager.killBackgroundProcesses(it) }
+    Thread.sleep(600)
+    return "Free RAM: $before MB before, ${freeMb()} MB now. Discord was left running."
+}
+
 private fun sha1(file: File): String =
     MessageDigest.getInstance("SHA-1").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
 
@@ -275,6 +298,7 @@ fun DoctorPanel(version: Version?) {
         text = {
             Column(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
                 Text(result)
+                TextButton(onClick = { act { boost(context) } }) { Text("Game booster") }
                 TextButton(onClick = { act { autoProfile(context, version) } }) { Text("Auto performance profile") }
                 if (version == null) return@Column
                 TextButton(onClick = { act { diagnose(version) } }) { Text("Crash doctor") }
