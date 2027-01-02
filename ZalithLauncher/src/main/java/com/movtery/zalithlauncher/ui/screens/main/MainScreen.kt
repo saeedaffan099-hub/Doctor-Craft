@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.main
 
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clipToBounds
@@ -262,24 +263,23 @@ fun MainScreen(
     }
 }
 
-/** Soft corner glows and slanted stripes behind every screen. */
+/** Warm light from the top, a faint violet corner and two thin gold arcs. */
 private fun Modifier.doctorBackground(accent: Color, second: Color): Modifier = drawBehind {
-    fun glow(color: Color, center: Offset, radius: Float) = drawCircle(
-        brush = Brush.radialGradient(listOf(color.copy(alpha = 0.28f), Color.Transparent), center, radius),
+    fun glow(color: Color, alpha: Float, center: Offset, radius: Float) = drawCircle(
+        brush = Brush.radialGradient(listOf(color.copy(alpha = alpha), Color.Transparent), center, radius),
         radius = radius,
         center = center
     )
-    glow(accent, Offset(0f, 0f), size.width * 0.55f)
-    glow(second, Offset(size.width, size.height), size.width * 0.5f)
+    glow(accent, 0.20f, Offset(size.width * 0.75f, -size.height * 0.15f), size.width * 0.6f)
+    glow(second, 0.14f, Offset(0f, size.height), size.width * 0.45f)
 
-    // Slanted stripes near the top right
-    repeat(4) { i ->
-        val start = size.width * 0.62f + i * 36.dp.toPx()
-        drawLine(
-            color = accent.copy(alpha = 0.10f),
-            start = Offset(start + size.height * 0.45f, 0f),
-            end = Offset(start, size.height * 0.75f),
-            strokeWidth = 12.dp.toPx()
+    val center = Offset(size.width * 0.82f, size.height * 0.55f)
+    listOf(0.55f to 0.16f, 0.72f to 0.08f).forEach { (scale, alpha) ->
+        drawCircle(
+            color = accent.copy(alpha = alpha),
+            radius = size.height * scale,
+            center = center,
+            style = Stroke(width = 1.dp.toPx())
         )
     }
 }
