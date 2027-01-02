@@ -24,7 +24,7 @@ JNI_FN(nativeInit)(JNIEnv *, jobject, jlong appId) {
 }
 
 extern "C" JNIEXPORT void JNICALL
-JNI_FN(nativeUpdate)(JNIEnv *env, jobject, jstring details, jstring state) {
+JNI_FN(nativeUpdate)(JNIEnv *env, jobject, jstring details, jstring state, jstring image) {
     if (!client) return;
     discordpp::Activity activity;
     activity.SetType(discordpp::ActivityTypes::Playing);
@@ -32,7 +32,7 @@ JNI_FN(nativeUpdate)(JNIEnv *env, jobject, jstring details, jstring state) {
     activity.SetState(toString(env, state));
     activity.SetName("Doctor Craft");
     discordpp::ActivityAssets assets;
-    assets.SetLargeImage("https://raw.githubusercontent.com/saeedaffan099-hub/Doctor-Craft/main/doctor-craft-logo.png");
+    assets.SetLargeImage(toString(env, image));
     assets.SetLargeText("Doctor Craft");
     activity.SetAssets(assets);
     discordpp::ActivityButton button;
@@ -41,7 +41,7 @@ JNI_FN(nativeUpdate)(JNIEnv *env, jobject, jstring details, jstring state) {
     activity.AddButton(button);
     discordpp::ActivityButton download;
     download.SetLabel("Get Doctor Craft");
-    download.SetUrl("https://github.com/saeedaffan099-hub/Doctor-Craft/releases");
+    download.SetUrl("https://dr-craft-launcher.vercel.app");
     activity.AddButton(download);
 
     discordpp::ActivityTimestamps timestamps;

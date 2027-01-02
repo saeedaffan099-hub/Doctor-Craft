@@ -287,7 +287,8 @@ class VMViewModel : ViewModel() {
                 // Discord: version or modpack name, game version and loader
                 val info = config.version.getVersionInfo()
                 val loaders = info?.loaderInfos?.joinToString { it.loader.displayName }.orEmpty()
-                com.movtery.zalithlauncher.discord.DiscordPresence.update(
+                com.movtery.zalithlauncher.discord.DiscordPresence.watch(
+                    config.version.getLatestLog(),
                     "Playing ${config.version.getVersionName()}",
                     listOf("Minecraft ${info?.minecraftVersion.orEmpty()}", loaders)
                         .filter { it.isNotBlank() }.joinToString(" • ")
